@@ -1,0 +1,27 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Secrets
+.env
+.env.*
+deploy/.env*
+backend/.env
+backend/.env.*
+frontend/.env.local
+frontend/.env.*.local
+!.env.docker.example
+!deploy/.env.prod.example
+
+# Databases & Backups
+*.db
+*.db-journal
+backups/
+*.sql
+*.sql.gz
+
+# Mobile signing secrets
+*.keystore
+*.jks
+keystore.properties
