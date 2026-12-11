@@ -5,7 +5,7 @@ dotenv.config()
 
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
-  APP_PORT: z.coerce.number().default(4000),
+  APP_PORT: z.coerce.number().default(Number(process.env.PORT) || 4000),
   FRONTEND_URL: z.string().url(),
   CORS_ORIGINS: z.string().optional(),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
