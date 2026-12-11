@@ -3,7 +3,7 @@ import { API_URL, apiFetch, refreshAccessToken } from '@/lib/api'
 import { getAccessToken } from '@/lib/auth'
 
 export type UploadProgressStatus = 'uploading' | 'done' | 'error' | 'partial'
-export type UploadProgressFile = { name: string; size: number; percent: number; status: UploadProgressStatus }
+export type UploadProgressFile = { name: string; size: number; percent: number; status: UploadProgressStatus; error?: string }
 export type UploadProgressState = { open: boolean; fileName: string; percent: number; status: UploadProgressStatus; files: UploadProgressFile[] }
 
 type ResumableSession = { sessionId: string; file: File; folderId?: string | null; targetAccountId?: string | null }
@@ -189,19 +189,30 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         }, undefined, targetAccountId)
       } catch (err) {
         console.error('File upload failed:', file.name, err)
+        const errorMsg = err instanceof Error ? err.message : 'Upload failed'
         setUploadProgress((current) => {
           const nextFiles = [...current.files]
           if (nextFiles[i]) {
-            nextFiles[i] = { ...nextFiles[i], status: 'error' }
+            nextFiles[i] = { ...nextFiles[i], status: 'error', error: errorMsg }
           }
+          const allFailed = nextFiles.every(f => f.status === 'error')
           return {
             ...current,
-            status: 'partial',
+            status: allFailed ? 'error' : 'partial',
             files: nextFiles
           }
         })
       }
     }
+
+    setUploadProgress((current) => {
+      const allDone = current.files.every(f => f.status === 'done')
+      const allFailed = current.files.every(f => f.status === 'error')
+      return {
+        ...current,
+        status: allDone ? 'done' : allFailed ? 'error' : 'partial',
+      }
+    })
 
     // Dispatch global events so active pages reload their data
     window.dispatchEvent(new Event('9drive:storage-changed'))
@@ -213,7 +224,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     if (!session) return
 
     setUploadProgress((current) => {
-      const nextFiles = current.files.map(f => f.name === fileName ? { ...f, status: 'uploading' as const } : f)
+      const nextFiles = current.files.map(f => f.name === fileName ? { ...f, status: 'uploading' as const, error: undefined } : f)
       return {
         ...current,
         status: 'uploading',
@@ -244,11 +255,13 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       window.dispatchEvent(new Event('9drive:upload-completed'))
     } catch (err) {
       console.error('Retry upload failed:', fileName, err)
+      const errorMsg = err instanceof Error ? err.message : 'Upload failed'
       setUploadProgress((current) => {
-        const nextFiles = current.files.map(f => f.name === fileName ? { ...f, status: 'error' as const } : f)
+        const nextFiles = current.files.map(f => f.name === fileName ? { ...f, status: 'error' as const, error: errorMsg } : f)
+        const allFailed = nextFiles.every(f => f.status === 'error')
         return {
           ...current,
-          status: 'partial',
+          status: allFailed ? 'error' : 'partial',
           files: nextFiles
         }
       })

@@ -15,13 +15,13 @@ import { HttpError } from '../../utils/http-error.js'
 export const authRouter = Router()
 
 const registerSchema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
+  name: z.string().trim().min(2),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8),
   captchaToken: z.string().optional(),
   setupToken: z.string().optional(),
 })
-const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) })
+const loginSchema = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1) })
 const refreshSchema = z.object({ refreshToken: z.string().min(1) })
 const googleExchangeSchema = z.object({ token: z.string().min(1) })
 
